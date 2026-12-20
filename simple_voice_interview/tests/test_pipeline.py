@@ -39,13 +39,12 @@ from simple_voice_interview.agent import (
     run_question_loop,
     collect_answer,
     handle_answer_transcript,
-    handle_candidate_stopped_speaking,
     finish_interview,
     schedule_task,
     cancel_task,
     speak_with_timeout,
     _wait_for_candidate,
-    _shutdown_context,
+    simple_voice_agent_session,
 )
 from simple_voice_interview.evaluation_input import build_evaluator_input
 
@@ -55,23 +54,15 @@ from simple_voice_interview.evaluation_input import build_evaluator_input
 # ──────────────────────────────────────────────────────────────────────────────
 
 @pytest_asyncio.fixture(autouse=True)
-async def temp_dbs():
+async def temp_dbs(monkeypatch):
     """Use temporary databases for each test."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        os.environ["QUESTIONS_DB_PATH"] = str(Path(tmpdir) / "questions.db")
-        os.environ["TRANSCRIPTION_DB_PATH"] = str(Path(tmpdir) / "transcription.db")
-        # Reload config
-        config.reload()
-        import simple_voice_interview.db as db_module
-        import importlib
-        importlib.reload(db_module)
-        await db_module.init_dbs()
+        monkeypatch.setattr(config, "QUESTIONS_DB_PATH", str(Path(tmpdir) / "questions.db"))
+        monkeypatch.setattr(config, "TRANSCRIPTION_DB_PATH", str(Path(tmpdir) / "transcription.db"))
+        monkeypatch.setenv("VISION_DB_PATH", str(Path(tmpdir) / "vision.db"))
+        monkeypatch.setattr("simple_voice_interview.agent.request_evaluation", AsyncMock())
+        await init_dbs()
         yield
-        # Cleanup - close database pools
-        await db_module.close_dbs()
-        # Cleanup environment
-        for key in ["QUESTIONS_DB_PATH", "TRANSCRIPTION_DB_PATH"]:
-            os.environ.pop(key, None)
 
 
 @pytest.fixture
@@ -122,14 +113,15 @@ async def test_wait_for_candidate_accepts_delayed_non_agent():
 
 
 @pytest.mark.asyncio
-async def test_wait_for_candidate_timeout_shuts_down_cleanly():
+async def test_wait_for_candidate_timeout_shuts_down_cleanly(monkeypatch):
     """A room with no candidate reaches the explicit shutdown hook."""
     ctx = MagicMock()
-    ctx.wait_for_participant = AsyncMock(side_effect=asyncio.sleep(1))
-    ctx.shutdown = MagicMock()
-    with pytest.raises(asyncio.TimeoutError):
-        await _wait_for_candidate(ctx, 0.01)
-    await _shutdown_context(ctx, "candidate_timeout")
+    ctx.room.name = "empty-room"
+    ctx.connect = AsyncMock()
+    ctx.wait_for_participant = AsyncMock(side_effect=asyncio.Event().wait)
+    monkeypatch.setattr(config, "CANDIDATE_WAIT_S", 0.05)
+    await asyncio.wait_for(simple_voice_agent_session(ctx), timeout=2)
+    ctx.wait_for_participant.assert_awaited_once_with()
     ctx.shutdown.assert_called_once_with(reason="candidate_timeout")
 
 
@@ -507,41 +499,33 @@ async def test_opening_starts_on_finish_phrase(fake_room_ctx):
 
 
 @pytest.mark.asyncio
-async def test_opening_timer_resets_on_new_speech(fake_room_ctx):
+async def test_opening_timer_resets_on_new_speech(fake_room_ctx, monkeypatch):
     """Timer resets when candidate speaks again during grace period."""
-    original_grace = config.OPENING_GRACE_S
-    original_min = config.OPENING_MIN_WORDS
-    config.OPENING_GRACE_S = 0.2
-    config.OPENING_MIN_WORDS = 3
-    try:
-        state = SimpleAgentState(
-            session_id="test-session-16",
-            room_name="test-room",
-            candidate_identity="candidate-1",
-        )
-        session = AsyncMock()
-        session.say = AsyncMock()
-
-        # First utterance - arms timer
+    monkeypatch.setattr(config, "OPENING_GRACE_S", 0.05)
+    monkeypatch.setattr(config, "OPENING_MIN_WORDS", 3)
+    state = SimpleAgentState(
+        session_id="test-session-16",
+        room_name="test-room",
+        candidate_identity="candidate-1",
+        phase="opening",
+    )
+    session = AsyncMock()
+    with patch("simple_voice_interview.agent.start_interview", new_callable=AsyncMock) as start:
         await handle_opening_transcript(state, session, "This is my design", fake_room_ctx)
         first_timer = state.grace_timer_task
         assert first_timer is not None
-
-        # Small delay
-        await asyncio.sleep(0.05)
-
-        # Second utterance - should reset timer
+        await asyncio.sleep(0)  # Let the first timer enter its grace period.
         await handle_opening_transcript(state, session, "Actually let me add more", fake_room_ctx)
-        assert state.last_candidate_stop_time == 0  # Reset while speaking
+        replacement = state.grace_timer_task
+        assert replacement is not None and replacement is not first_timer
+        await asyncio.sleep(0)  # Deliver cancellation to the first timer.
+        assert first_timer.done()
+        assert not replacement.done()
+        start.assert_not_awaited()
 
-        # Stop again
-        await handle_candidate_stopped_speaking(state)
-        second_stop = state.last_candidate_stop_time
-        assert second_stop > state.last_candidate_stop_time
+        await asyncio.wait_for(replacement, timeout=3)
+        start.assert_awaited_once_with(state, session, fake_room_ctx)
 
-    finally:
-        config.OPENING_GRACE_S = original_grace
-        config.OPENING_MIN_WORDS = original_min
 # ──────────────────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio

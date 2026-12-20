@@ -7,6 +7,8 @@ import logging
 import os
 import sqlite3
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from importlib import import_module
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .config import config
-from .db import get_interview_record
+from .db import connect_db, get_interview_record
 from .evaluation_input import build_evaluator_input
 from .diagrams import save_diagram
 
@@ -113,16 +115,14 @@ def _db_path() -> Path:
     return Path(os.getenv("EVALUATIONS_DB_PATH", "./data/evaluations.db"))
 
 
-def _connect() -> sqlite3.Connection:
-    path = _db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=5)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("""CREATE TABLE IF NOT EXISTS evaluations (
-        session_id TEXT PRIMARY KEY, room_name TEXT NOT NULL, status TEXT NOT NULL,
-        report_json TEXT, error TEXT, updated_at TEXT NOT NULL)""")
-    return conn
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
+    with connect_db(_db_path()) as conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("""CREATE TABLE IF NOT EXISTS evaluations (
+            session_id TEXT PRIMARY KEY, room_name TEXT NOT NULL, status TEXT NOT NULL,
+            report_json TEXT, error TEXT, updated_at TEXT NOT NULL)""")
+        yield conn
 
 
 def _read_by_room(room_name: str) -> dict | None:
@@ -135,8 +135,7 @@ def _session_by_room(room_name: str) -> dict | None:
     path = Path(config.TRANSCRIPTION_DB_PATH)
     if not path.exists():
         return None
-    with sqlite3.connect(path, timeout=5) as conn:
-        conn.row_factory = sqlite3.Row
+    with connect_db(path) as conn:
         row = conn.execute("SELECT id, status FROM sessions WHERE room_name=? ORDER BY started_at DESC LIMIT 1", (room_name,)).fetchone()
     return dict(row) if row else None
 

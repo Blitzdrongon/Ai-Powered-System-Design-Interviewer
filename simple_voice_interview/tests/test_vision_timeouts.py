@@ -8,6 +8,12 @@ from vision_agent import agent
 from simple_voice_interview.evaluation_api import app
 
 
+@pytest.fixture(autouse=True)
+def mock_vision_credentials(monkeypatch):
+    # Key selection runs before the mocked model is called, even on a fresh clone.
+    monkeypatch.setenv("GEMINI_API_KEYS", "vision-test-key")
+
+
 @pytest.fixture
 def model(monkeypatch):
     model = SimpleNamespace(ainvoke=AsyncMock(return_value=SimpleNamespace(
