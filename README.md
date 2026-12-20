@@ -1,4 +1,16 @@
-# Standalone Multimodal Vision Agent (LangChain + Gemini API)
+# AI-Powered System Design Interviewer
+
+Upload an architecture diagram, explain your design in a live voice interview, and review a score breakdown with feedback on your answers.
+
+## Demo
+
+[![Demo preview showing diagram analysis, live transcription, and an interview report. Open the full video.](docs/demo-preview.gif)](https://media.githubusercontent.com/media/Blitzdrongon/Ai-Powered-System-Design-Interviewer/main/Demo_video.mp4)
+
+**[Open the full demo (2 min 19 sec, MP4, 153 MB)](https://media.githubusercontent.com/media/Blitzdrongon/Ai-Powered-System-Design-Interviewer/main/Demo_video.mp4)** · [View the video file on GitHub](Demo_video.mp4)
+
+---
+
+## Standalone Multimodal Vision Agent (LangChain + Gemini API)
 
 A production-grade, isolated Vision Agent designed to ingest uploaded system design diagrams (whiteboards, digital architecture charts, or hand-drawn sketches) and produce a rigorous, structured architectural graph (`DiagramAnalysis`).
 
