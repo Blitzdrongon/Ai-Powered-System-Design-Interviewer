@@ -1,0 +1,14 @@
+{
+    "interview_transcript": "Interviewer: Explain how a hash table works. Candidate: A hash table stores key-value pairs. A hash function maps a key to an index. If two keys map to the same index, a collision occurs. Separate chaining stores multiple entries in the same bucket. Average lookup is O(1), while worst-case lookup can be O(n).",
+    "vision_agent_analysis": "The diagram shows an array of buckets, a hash function, and two keys mapping to the same bucket. Separate chaining is illustrated.",
+    "question_and_context": {
+        "question": "Explain hash tables, collision handling, and time complexity.",
+        "role": "Junior Software Engineer",
+        "expected_concepts": [
+            "Key-value storage",
+            "Hash function",
+            "Collision handling",
+            "Average and worst-case complexity"
+        ]
+    }
+}

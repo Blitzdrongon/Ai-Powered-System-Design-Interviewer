@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+
+# Virtual environments and dependencies
+.venv/
+.uv-cache/
+node_modules/
+
+# Local credentials (publish templates only)
+.env
+.env.*
+!.env.example
+
+# Local interview sessions and caches
+/data/
+cache/
+test_cache/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Local academic report drafts and working files
+/report_revision/
+/report_code_inventory.json
+/report_review_text.txt

@@ -1,0 +1,76 @@
+{
+    "interview_transcript": [
+        {
+            "speaker": "Interviewer",
+            "text": "Design a URL shortening service like bit.ly. Where would you start?"
+        },
+        {
+            "speaker": "Candidate",
+            "text": "I'd start by clarifying requirements. The core features are creating a short URL from a long one and redirecting from the short URL to the original. I'd assume about 100 million new URLs per month and a read-to-write ratio of 100 to 1."
+        },
+        {
+            "speaker": "Interviewer",
+            "text": "How would you generate the short codes?"
+        },
+        {
+            "speaker": "Candidate",
+            "text": "I would use base62 encoding of an auto-incrementing ID from the database. With 7 characters we get about 3.5 trillion combinations, which is enough. The downside is that sequential IDs are predictable, so I might add some randomness later."
+        },
+        {
+            "speaker": "Interviewer",
+            "text": "How will the system handle the heavy read traffic?"
+        },
+        {
+            "speaker": "Candidate",
+            "text": "Since reads dominate, I'd put a Redis cache in front of the database for popular short codes, and run multiple stateless application servers behind a load balancer."
+        },
+        {
+            "speaker": "Interviewer",
+            "text": "What happens if the database goes down?"
+        },
+        {
+            "speaker": "Candidate",
+            "text": "Um, I think we would just restart it. I haven't really thought about replication."
+        },
+        {
+            "speaker": "Interviewer",
+            "text": "Is there anything else you would improve?"
+        },
+        {
+            "speaker": "Candidate",
+            "text": "Maybe add analytics for click counts. I'm not sure how to do that without slowing down redirects."
+        }
+    ],
+    "vision_agent_analysis": {
+        "summary": "A block diagram of a URL shortener with a client, a load balancer, three application servers, a Redis cache and a single database.",
+        "components": [
+            "Client",
+            "Load balancer",
+            "Application server (three instances)",
+            "Redis cache",
+            "Database (single instance)"
+        ],
+        "connections": [
+            "Client to load balancer",
+            "Load balancer to each application server",
+            "Application servers to Redis cache",
+            "Application servers to database"
+        ],
+        "observations": [
+            "The database appears only once, with no replica shown.",
+            "No analytics component or message queue is shown.",
+            "Arrows do not indicate the read or write direction."
+        ]
+    },
+    "question_and_context": {
+        "question": "Design a URL shortening service like bit.ly.",
+        "role": "Software Engineer (mid-level)",
+        "expected_concepts": [
+            "Requirements and scale estimation",
+            "Short code generation",
+            "Caching for read-heavy traffic",
+            "Database choice and replication",
+            "Availability and fault tolerance"
+        ]
+    }
+}

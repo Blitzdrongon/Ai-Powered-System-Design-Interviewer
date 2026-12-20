@@ -1,0 +1,12 @@
+{
+  "is_valid_diagram": false,
+  "invalid_reason": "The image is a workflow diagram illustrating a process for evaluating interview transcripts, not a system design or architecture diagram.",
+  "summary": "",
+  "detected_architecture_pattern": null,
+  "component_map": {
+    "components": [],
+    "connections": []
+  },
+  "is_hand_drawn": false,
+  "unclear_elements": []
+}

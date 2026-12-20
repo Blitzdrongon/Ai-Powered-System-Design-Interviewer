@@ -1,0 +1,54 @@
+{
+  "is_valid_diagram": true,
+  "invalid_reason": null,
+  "summary": "URL shortener architecture with load balancer, API servers, Redis cache, and single PostgreSQL database",
+  "detected_architecture_pattern": "cache-aside pattern with load-balanced stateless API tier",
+  "component_map": {
+    "components": [
+      {
+        "name": "Load Balancer",
+        "type": "load_balancer",
+        "description": "Distributes incoming traffic across API servers"
+      },
+      {
+        "name": "API Servers",
+        "type": "service",
+        "description": "Stateless API servers handling shorten/redirect requests"
+      },
+      {
+        "name": "Redis",
+        "type": "cache",
+        "description": "In-memory cache for URL mappings, TTL 30 days"
+      },
+      {
+        "name": "PostgreSQL",
+        "type": "database",
+        "description": "Primary durable storage for URL mappings, single instance"
+      }
+    ],
+    "connections": [
+      {
+        "source": "Load Balancer",
+        "target": "API Servers",
+        "label": "round-robin"
+      },
+      {
+        "source": "API Servers",
+        "target": "Redis",
+        "label": "read/write cache"
+      },
+      {
+        "source": "API Servers",
+        "target": "PostgreSQL",
+        "label": "write-through / fallback read"
+      },
+      {
+        "source": "Redis",
+        "target": "PostgreSQL",
+        "label": ""
+      }
+    ]
+  },
+  "is_hand_drawn": true,
+  "unclear_elements": ["unlabeled arrow between Redis and Postgres"]
+}

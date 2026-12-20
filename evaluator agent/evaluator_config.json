@@ -1,0 +1,36 @@
+{
+    "project_name": "Interview Evaluator Agent",
+    "score_range": {
+        "minimum": 0,
+        "maximum": 10
+    },
+    "categories": [
+        {
+            "name": "technical_accuracy",
+            "weight": 30,
+            "description": "Correctness and depth of technical knowledge"
+        },
+        {
+            "name": "problem_solving",
+            "weight": 25,
+            "description": "Reasoning, approach, and solution quality"
+        },
+        {
+            "name": "communication",
+            "weight": 15,
+            "description": "Clarity and structure of explanation"
+        },
+        {
+            "name": "diagram_reasoning",
+            "weight": 20,
+            "description": "Understanding and explanation of the diagram"
+        },
+        {
+            "name": "question_relevance",
+            "weight": 10,
+            "description": "How directly the answer addresses the question"
+        }
+    ],
+    "evidence_required": true,
+    "missing_evidence_policy": "Use null when a category cannot be assessed. Do not invent evidence."
+}

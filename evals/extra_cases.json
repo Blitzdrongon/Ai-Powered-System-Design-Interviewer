@@ -1,0 +1,128 @@
+{
+  "rate_limiter": {
+    "transcript": "Interviewer: Design a rate limiter for a public API.\nCandidate: Each API key gets 100 requests per minute. The gateway increments a Redis counter per key per minute, then rejects requests above 100 with HTTP 429. I'd set the counter and expiry in one Lua script.\nInterviewer: What happens across a minute boundary?\nCandidate: A client could send 200 requests almost at once. For smoother bursts I'd switch to a token bucket, with a refill rate of 100 per minute and a capacity of 10.",
+    "vision_analysis": null,
+    "question_and_context": {
+      "question": "Design a rate limiter for a public API.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "atomic updates",
+        "window boundaries",
+        "burst control"
+      ]
+    }
+  },
+  "chat": {
+    "transcript": "Interviewer: Design a one-to-one chat service.\nCandidate: Clients open WebSockets. As my diagram shows, both gateways keep a local map of user IDs to sockets. When I get a message, I look up its destination and forward it.\nInterviewer: What if the recipient is on the other gateway or offline?\nCandidate: I could broadcast to both servers. Offline users would miss the message. I haven't thought about storing it yet.",
+    "vision_analysis": {
+      "summary": "Two clients connect to separate WebSocket gateways. No shared storage or broker is shown."
+    },
+    "question_and_context": {
+      "question": "Design a one-to-one chat service.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "routing",
+        "persistence",
+        "offline delivery"
+      ]
+    }
+  },
+  "feed": {
+    "transcript": "Interviewer: Design the home feed for a social network.\nCandidate: I'd put everything in a database and use AI to show relevant posts.\nInterviewer: How do you select posts from accounts I follow?\nCandidate: I'm not sure how to model follows or write that query.",
+    "vision_analysis": null,
+    "question_and_context": {
+      "question": "Design the home feed for a social network.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "follow graph",
+        "feed generation",
+        "scalability"
+      ]
+    }
+  },
+  "file_upload": {
+    "transcript": "Interviewer: Design resumable uploads for large files.\nCandidate: On the left of my drawing the client requests an upload ID. It sends numbered parts directly to object storage using short-lived signed URLs. The service checks ownership before issuing each URL.\nInterviewer: How would you handle a lost acknowledgment?\nCandidate: List the uploaded parts and compare their checksums to the client's manifest. Retry only missing or corrupt parts. Finalization checks the expected parts and stores the completed object key against the upload ID so retries return the same result.",
+    "vision_analysis": {
+      "summary": "A client connects to an upload service and directly to object storage. The service connects to a metadata database."
+    },
+    "question_and_context": {
+      "question": "Design resumable uploads for large files.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "idempotency",
+        "integrity",
+        "access control"
+      ]
+    }
+  },
+  "ticket_booking": {
+    "transcript": "Interviewer: Design seat reservations for a concert.\nCandidate: As you can see, my two app servers read the seat from the database. If it's free, the server updates it with the buyer's name.\nInterviewer: Could two people buy the same seat?\nCandidate: No, because the database is consistent. I would check availability and then write in separate transactions.",
+    "vision_analysis": {
+      "summary": "A load balancer routes to two application servers sharing a single SQL database."
+    },
+    "question_and_context": {
+      "question": "Design seat reservations for a concert.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "race conditions",
+        "transactions",
+        "concurrent updates"
+      ]
+    }
+  },
+  "notifications": {
+    "transcript": "Interviewer: Design a service for email and push notifications.\nCandidate: I'd enqueue jobs and let workers deliver them. My diagram separates email and push queues so a slow email provider doesn't block push.\nInterviewer: What if the provider accepts the request but the worker crashes before acknowledging it?\nCandidate: The queue redelivers. If the provider supports idempotency keys, use the same notification ID on retries. Otherwise duplicates are possible. I'd back off on timeouts and send repeated failures to a dead letter queue.",
+    "vision_analysis": {
+      "summary": "One shared queue feeds a worker pool. Workers call separate email and push providers."
+    },
+    "question_and_context": {
+      "question": "Design a service for email and push notifications.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "delivery semantics",
+        "retries",
+        "isolation"
+      ]
+    }
+  },
+  "autocomplete": {
+    "transcript": "Interviewer: Design search autocomplete.\nCandidate: I would put the search terms in a trie and return the first ten matches.\nInterviewer: How would you return the most popular matches for a common prefix?\nCandidate: I could collect all words below that node, sort by frequency and take ten. That sounds slow for one letter. Maybe we could cache that result.",
+    "vision_analysis": null,
+    "question_and_context": {
+      "question": "Design search autocomplete.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "prefix lookup",
+        "ranking",
+        "latency"
+      ]
+    }
+  },
+  "ride_matching": {
+    "transcript": "Interviewer: Design nearby driver lookup.\nCandidate: I would use a map.\nInterviewer: How would you find drivers within three kilometers?\nCandidate: I don't know.",
+    "vision_analysis": null,
+    "question_and_context": {
+      "question": "Design nearby driver lookup.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "geospatial indexing",
+        "location updates"
+      ]
+    }
+  },
+  "metrics": {
+    "transcript": "Interviewer: Design a metrics ingestion service.\nCandidate: Agents batch samples and publish to the partitioned log shown here. Consumers write per-minute aggregates to a time series store. Partitioning by tenant keeps a tenant's samples together.\nInterviewer: What if one tenant produces half the traffic?\nCandidate: I'd split large tenants across partitions by series ID, then merge partial aggregates on reads. I'd monitor lag per partition and limit distinct label combinations per tenant to protect storage.",
+    "vision_analysis": {
+      "summary": "Agents send batches to a partitioned log. Consumers read the log and write to a time series database. The dashboard queries this database."
+    },
+    "question_and_context": {
+      "question": "Design a metrics ingestion service.",
+      "role": "Software Engineer (mid-level)",
+      "expected_concepts": [
+        "partitioning",
+        "hot keys",
+        "aggregation"
+      ]
+    }
+  }
+}
